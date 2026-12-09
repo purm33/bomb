@@ -45,6 +45,31 @@ body.shake{animation:sh .5s linear}
 .it{display:inline-block;border-radius:99px;padding:0 9px;font-size:13px;font-weight:700;color:#fff;margin:2px;white-space:nowrap}
 .it.sh{background:var(--blue)}.it.ps{background:var(--ok)}.it.db{background:var(--pur)}.it.bk{background:#c2410c}.it.rs{background:var(--red)}
 .float{font-family:"Black Han Sans";font-size:clamp(30px,6vw,46px);text-align:center;animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+/* 최종 시상식 */
+.fin{position:fixed;inset:0;z-index:30;overflow:auto;background:radial-gradient(ellipse at 50% 30%,#3a2c66 0,#1b1235 55%,#0d0a1c 100%);color:#fff;display:flex;flex-direction:column;align-items:center;padding:24px 14px 30px}
+.fin h2{font-size:clamp(34px,6vw,60px);color:#ffcf3f;text-shadow:0 4px 0 #000;margin-top:6px;text-align:center;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.fin .sub{opacity:.8;margin:2px 0 16px;text-align:center}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,2vw,18px);width:min(720px,100%);margin-top:auto}
+.pl{flex:1 1 0;display:flex;flex-direction:column;align-items:center;max-width:220px}
+.pl .who{font-family:"Black Han Sans";font-size:clamp(26px,4.4vw,42px);line-height:1.05;text-align:center}
+.pl .sc{font-family:"Black Han Sans";font-size:clamp(18px,3vw,26px);opacity:.9;margin-bottom:6px}
+.pl .medal{width:clamp(54px,9vw,84px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-family:"Black Han Sans";font-size:clamp(24px,4vw,36px);color:#1b1712;border:5px solid rgba(0,0,0,.35);box-shadow:0 6px 0 rgba(0,0,0,.4);margin-bottom:8px;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.pl .step{width:100%;border-radius:14px 14px 0 0;display:grid;place-items:start center;padding-top:10px;font-family:"Black Han Sans";font-size:clamp(30px,6vw,56px);color:rgba(0,0,0,.45);border:4px solid #000;border-bottom:0;transform-origin:bottom;animation:rise .8s cubic-bezier(.2,1.2,.4,1) both}
+.pl.p1 .step{background:linear-gradient(#ffe066,#f5b700);height:clamp(150px,26vh,230px);animation-delay:1.2s}
+.pl.p2 .step{background:linear-gradient(#eef1f4,#aab4be);height:clamp(110px,19vh,170px);animation-delay:.7s}
+.pl.p3 .step{background:linear-gradient(#f0b27a,#c06c2a);height:clamp(80px,13vh,120px);animation-delay:.2s}
+.pl.p1 .medal{background:#ffd43b;animation-delay:1.6s}.pl.p2 .medal{background:#dfe4ea;animation-delay:1.1s}.pl.p3 .medal{background:#e3995a;animation-delay:.6s}
+.pl.p1 .who,.pl.p1 .sc{animation:pop .6s 1.7s cubic-bezier(.2,1.6,.4,1) both}.pl.p2 .who,.pl.p2 .sc{animation:pop .6s 1.2s both}.pl.p3 .who,.pl.p3 .sc{animation:pop .6s .7s both}
+.pl.me .who{color:#ffcf3f}
+.pl.p1 .crown{font-family:"Black Han Sans";color:#ffd43b;font-size:20px;letter-spacing:.1em;animation:pop .6s 1.8s both}
+@keyframes rise{from{transform:scaleY(0)}}
+.rest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;width:min(720px,100%)}
+.rest span{background:rgba(255,255,255,.12);border-radius:99px;padding:4px 14px;font-weight:700}
+.rest span.me{background:#ffcf3f;color:#1b1712}
+.fin .close{margin-top:18px;background:#ffcf3f;color:#1b1712;font-family:"Black Han Sans";font-size:20px}
+.conf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:31}
+.conf i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -160,6 +185,7 @@ body.shake{animation:sh .5s linear}
   </section>
 </div>
 
+<div id="fin" class="fin hide" role="dialog" aria-label="최종 순위"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
@@ -400,6 +426,29 @@ function boomSVG(){
 </svg>`}
 function level(R){if(!R||R.state!=='play')return 0;const left=(R.endAt-now())/(R.fuse||1);return left>.55?1:left>.25?2:3}
 function tickLoop(getR,active){let next=0;setInterval(()=>{const R=getR();if(!R||R.state!=='play'||!active()){next=0;return}const left=(R.endAt-now())/(R.fuse||1);const t=performance.now();if(t>=next){tick(left<.25);next=t+Math.max(110,90+left*800)}},40)}
+function rankList(R){
+  const sc=R.score||{},gs=[...new Set(Object.keys(Object.assign({},R.groups||{},sc)).map(Number).filter(g=>g>=1&&g<=GROUPS))];
+  const list=gs.sort((a,b)=>(sc[b]||0)-(sc[a]||0)||a-b);let prev=null,rank=0;
+  return list.map((g,i)=>{const v=sc[g]||0;if(v!==prev){rank=i+1;prev=v}return{g,v,rank}});
+}
+let finShown=false;
+function showFinal(R,me,canClose){
+  if(finShown)return;finShown=true;
+  const L=rankList(R),top=L.slice(0,3),rest=L.slice(3);
+  const cell=(x,k)=>x?`<div class="pl p${k} ${x.g===me?'me':''}">${k===1?'<div class="crown">우승</div>':''}<div class="medal">${x.rank}</div><div class="who">${x.g}모둠</div><div class="sc">${x.v}점</div><div class="step">${x.rank}등</div></div>`:'<div class="pl"></div>';
+  const cols=['#ffcf3f','#e63946','#2a9d5c','#2b6cb0','#ff8c1a','#fff','#7b3fb0'];
+  const conf=Array.from({length:70},(_,i)=>`<i style="left:${(i*137)%100}%;background:${cols[i%cols.length]};animation-duration:${3+(i%5)*.7}s;animation-delay:${(i%10)*.3+1.8}s;transform:rotate(${i*31}deg)"></i>`).join('');
+  const myRank=me?L.find(x=>x.g===me):null;
+  $('fin').innerHTML=`<h2>${GAMES}판 모두 끝! 최종 순위</h2><p class="sub">${myRank?`우리 모둠은 <b>${myRank.rank}등</b>이에요!`:'모두 정말 잘했어요!'}</p>
+  <div class="podium">${cell(top[1],2)}${cell(top[0],1)}${cell(top[2],3)}</div>
+  ${rest.length?`<div class="rest">${rest.map(x=>`<span class="${x.g===me?'me':''}">${x.rank}등 ${x.g}모둠 ${x.v}점</span>`).join('')}</div>`:''}
+  ${canClose?'<button class="close" id="finClose">닫기</button>':''}<div class="conf">${conf}</div>`;
+  $('fin').classList.remove('hide');
+  setTimeout(fanfare,600);setTimeout(fanfare,1900);setTimeout(cheer,2000);
+  const c=$('finClose');if(c)c.onclick=()=>$('fin').classList.add('hide');
+}
+function hideFinal(){finShown=false;$('fin').classList.add('hide');$('fin').innerHTML=''}
+function cheer(){const a=ac;if(!a)return;const n=a.sampleRate*1.4,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n)*.5;const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=1800;f.Q.value=.6;g.gain.value=.6;s.connect(f).connect(g).connect(a.destination);s.start()}
 function rankHTML(R,me){
   const sc=R.score||{},gs=Object.keys(Object.assign({},R.groups||{},sc)).map(Number).filter(g=>g>=1&&g<=GROUPS);
   const list=[...new Set(gs)].sort((a,b)=>(sc[b]||0)-(sc[a]||0)||a-b);
@@ -510,6 +559,7 @@ function teacher(){
   function render(){
     if(!R)return;
     const js=joined(),vis=R.visited||[],st=R.state,sc=R.score||{},items=R.items||{},game=R.game||0,over=st==='boom'&&game>=GAMES;
+    if(!over&&finShown)hideFinal();
     $('tRound').textContent=`${game} / ${GAMES}판`;
     const u=unitOf();
     $('tUnitName').textContent=u==='all'?'· 전체 섞기':'· '+UNITS[u].name;
@@ -528,9 +578,9 @@ function teacher(){
       const B=R.boom||{};
       $('tBomb').innerHTML=boomSVG();
       $('tQ').innerHTML=B.shield?`<small>${game}판 끝</small>${B.g}모둠에서 터졌지만 방어막으로 막았어요!`:`<small>${game}판 끝</small>${B.g}모둠에서 터졌어요! −${BOOM_PENALTY}점`;
-      if(over){$('tRank').innerHTML=`<div class="q-t" style="margin-top:14px">최종 순위</div>${rankHTML(R)}`;$('tLog').textContent=''}
+      if(over){$('tLog').textContent='';if(lastState!=='play')showFinal(R,null,true)}
       else $('tLog').textContent=`넘긴 횟수 ${R.passes||0}번 · 다음 판을 시작하세요`;
-      if(lastState==='play'){blast();shake();if(over)setTimeout(fanfare,1800)}
+      if(lastState==='play'){blast();shake();if(over)setTimeout(()=>showFinal(R,null,true),2300)}
     }else{
       $('tBomb').innerHTML=bombSVG('',0);
       $('tQ').innerHTML=`<small>학생 기기에서 방 번호 ${code}를 넣고 모둠을 고르세요.</small>${js.length}개 모둠이 들어왔어요`;
@@ -587,6 +637,7 @@ function student(){
   function render(){
     if(!R){$('sCard').innerHTML='<p class="wait">방이 닫혔어요. 새로 고침 후 다시 들어와 주세요.</p>';return}
     const st=R.state,myIt=(R.items||{})[me]||{},L=R.last;
+    if(!(st==='boom'&&(R.game||0)>=GAMES)&&finShown)hideFinal();
     $('student').classList.toggle('boomfx',st==='boom');
     $('sScore').textContent=((R.score||{})[me]||0)+'점';
     $('sItems').innerHTML=itemTags(myIt);
@@ -619,7 +670,8 @@ function student(){
       const B=R.boom||{},mine=B.g===me,over=(R.game||0)>=GAMES;
       $('sCard').className='card';
       $('sCard').innerHTML=`${boomSVG()}<p class="wait" style="font-family:'Black Han Sans';font-size:30px">${mine?(B.shield?'우리 모둠에서 터졌지만 방어막으로 막았다!':`우리 모둠에서 터졌어요! −${BOOM_PENALTY}점`):B.g+'모둠에서 터졌어요! 살았다!'}</p>${over?`<p class="wait" style="font-family:'Black Han Sans';font-size:30px">최종 순위</p>${rankHTML(R,me)}`:`<p class="wait">${R.game||0} / ${GAMES}판 끝</p>`}`;
-      if(lastState==='play'){blast();if(mine)shake();if(mine&&B.shield)setTimeout(shieldSnd,900);if(over)setTimeout(fanfare,1800)}
+      if(lastState==='play'){blast();if(mine)shake();if(mine&&B.shield)setTimeout(shieldSnd,900);if(over)setTimeout(()=>showFinal(R,me,false),2300)}
+      else if(over)showFinal(R,me,false);
       lastSeq=-1;
     }else{
       $('sCard').className='card';
