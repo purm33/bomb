@@ -399,8 +399,19 @@ function teacher(){
   $('teacher').classList.remove('hide');
   $('tUrl').textContent=location.href.replace(/#.*$/,'');
   let code=null,ref=null,R=null;
-  function newRoom(){
-    code=String(rint(1000,9999));
+  /* 방 번호 겹침 방지: 이미 쓰는 번호면 다시 뽑기 (12시간 넘은 방은 끝난 방으로 보고 다시 씀) */
+  const ROOM_STALE = 12*60*60*1000;
+  async function newRoom(){
+    $('tCode').textContent='····';
+    let c=null;
+    for(let i=0;i<30;i++){
+      const t=String(rint(1000,9999));
+      const s=await db.ref('bombRooms/'+t+'/created').once('value');
+      const v=s.val();
+      if(!s.exists()||(typeof v==='number'&&now()-v>ROOM_STALE)){c=t;break}
+    }
+    if(!c){$('tLog').textContent='빈 방 번호를 찾지 못했어요. 새 방 만들기를 다시 눌러 주세요.';return}
+    code=c;
     try{sessionStorage.setItem('bombRoom',code)}catch(e){}
     open(true);
   }
