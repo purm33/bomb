@@ -30,6 +30,15 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 @keyframes spk{50%{transform:scale(1.35) rotate(25deg)}}
 .boomfx{background:radial-gradient(circle,#fff6a8 0,#ff8c1a 30%,#e63946 62%,#1b1712 100%)!important;color:#fff}
 .pop{font-size:clamp(90px,20vw,190px);color:#fff;text-shadow:6px 6px 0 #1b1712;animation:pop .45s cubic-bezier(.2,1.6,.4,1);text-align:center;font-family:"Black Han Sans";line-height:1.05}
+.boomart{width:min(380px,74vw);aspect-ratio:1;margin:0 auto;display:block;overflow:visible}
+.boomart .core{transform-origin:150px 150px;transform-box:view-box;animation:blow .55s cubic-bezier(.2,1.5,.4,1) both}
+.boomart .ring{transform-origin:150px 150px;transform-box:view-box;animation:ring .9s ease-out both}
+.boomart .deb{transform-box:view-box;transform-origin:150px 150px;animation:fly .9s cubic-bezier(.15,.7,.3,1) both}
+.boomart .smk{transform-origin:150px 150px;transform-box:view-box;animation:smk 1.6s ease-out .2s both}
+@keyframes blow{0%{transform:scale(.1) rotate(-20deg)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes ring{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.5);opacity:0}}
+@keyframes fly{0%{transform:translate(0,0) scale(.3);opacity:1}100%{opacity:1}}
+@keyframes smk{0%{transform:scale(.4);opacity:0}40%{opacity:.85}100%{transform:scale(1.15);opacity:.7}}
 @keyframes pop{from{transform:scale(.2) rotate(-12deg)}}
 body.shake{animation:sh .5s linear}
 @keyframes sh{20%{transform:translate(-14px,8px)}40%{transform:translate(12px,-10px)}60%{transform:translate(-8px,6px)}80%{transform:translate(6px,-4px)}}
@@ -370,6 +379,25 @@ const shieldSnd=()=>{beep(300,.4,'sine',.3);beep(600,.5,'triangle',.2,.15)};
 function shake(){document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake')}
 
 function bombSVG(label,lv){return `<div class="bomb lv${lv}"><svg viewBox="0 0 300 300"><ellipse cx="150" cy="282" rx="92" ry="12" fill="#000" opacity=".2"/><g class="g-bomb"><path d="M188 92 C210 60 236 64 246 40" fill="none" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/><rect x="160" y="76" width="44" height="30" rx="6" transform="rotate(32 182 91)" fill="#3a3a3a" stroke="#111" stroke-width="4"/><defs><radialGradient id="gr" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#5a5a62"/><stop offset=".55" stop-color="#1e1e22"/><stop offset="1" stop-color="#050506"/></radialGradient></defs><circle cx="140" cy="175" r="100" fill="url(#gr)" stroke="#111" stroke-width="5"/><ellipse cx="104" cy="130" rx="26" ry="15" fill="#fff" opacity=".35" transform="rotate(-35 104 130)"/>${lv?'<g class="spark"><path d="M246 18 l5 14 14 -6 -8 13 14 6 -15 3 3 15 -11 -10 -9 12 -1 -15 -15 2 11 -10 -10 -11 15 2z" fill="#ff8c1a" stroke="#e63946" stroke-width="2"/><circle cx="246" cy="40" r="6" fill="#fff6a8"/></g>':''}</g></svg><div class="lab">${esc(label)}</div></div>`}
+function star(cx,cy,n,ro,ri,rot){let d='';for(let i=0;i<n*2;i++){const r=i%2?ri:ro,a=(i*Math.PI/n)+(rot||0);d+=(i?'L':'M')+(cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1)}return d+'Z'}
+function boomSVG(){
+  const deb=Array.from({length:10},(_,i)=>{const a=i/10*Math.PI*2+.3,d=125+(i%3)*14,x=(Math.cos(a)*d).toFixed(0),y=(Math.sin(a)*d).toFixed(0),r=(i*47)%360;
+    return `<g class="deb" style="animation-name:fly${i}"><path d="M150 140 l12 4 -4 12 -14 -2z" fill="#1e1e22" stroke="#000" stroke-width="2" transform="rotate(${r} 152 148)"/></g><style>@keyframes fly${i}{0%{transform:translate(0,0) scale(.3)}100%{transform:translate(${x}px,${y}px) rotate(${r}deg)}}</style>`}).join('');
+  const smoke=[[70,95,30],[230,90,34],[60,210,32],[240,215,30],[150,55,30],[150,250,28]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#5a5048" opacity=".75"/>`).join('');
+  const sparks=Array.from({length:14},(_,i)=>{const a=i/14*Math.PI*2,x1=150+Math.cos(a)*95,y1=150+Math.sin(a)*95,x2=150+Math.cos(a)*135,y2=150+Math.sin(a)*135;return `<line x1="${x1.toFixed(0)}" y1="${y1.toFixed(0)}" x2="${x2.toFixed(0)}" y2="${y2.toFixed(0)}" stroke="#fff6a8" stroke-width="5" stroke-linecap="round"/>`}).join('');
+  return `<svg class="boomart" viewBox="0 0 300 300" role="img" aria-label="폭탄이 터졌어요">
+  <g class="smk">${smoke}</g>
+  <circle class="ring" cx="150" cy="150" r="120" fill="none" stroke="#fff6a8" stroke-width="10"/>
+  <g class="ring">${sparks}</g>
+  <g class="core">
+    <path d="${star(150,150,12,140,95,.1)}" fill="#e63946" stroke="#1b1712" stroke-width="6" stroke-linejoin="round"/>
+    <path d="${star(150,150,11,112,74,.35)}" fill="#ff8c1a"/>
+    <path d="${star(150,150,9,80,52,.2)}" fill="#ffcf3f"/>
+    <circle cx="150" cy="150" r="38" fill="#fff6a8"/>
+    <circle cx="150" cy="150" r="20" fill="#fff"/>
+  </g>
+  ${deb}
+</svg>`}
 function level(R){if(!R||R.state!=='play')return 0;const left=(R.endAt-now())/(R.fuse||1);return left>.55?1:left>.25?2:3}
 function tickLoop(getR,active){let next=0;setInterval(()=>{const R=getR();if(!R||R.state!=='play'||!active()){next=0;return}const left=(R.endAt-now())/(R.fuse||1);const t=performance.now();if(t>=next){tick(left<.25);next=t+Math.max(110,90+left*800)}},40)}
 function rankHTML(R,me){
@@ -498,7 +526,7 @@ function teacher(){
       $('tLog').textContent=lastText(R.last);
     }else if(st==='boom'){
       const B=R.boom||{};
-      $('tBomb').innerHTML='<div class="pop">펑!</div>';
+      $('tBomb').innerHTML=boomSVG();
       $('tQ').innerHTML=B.shield?`<small>${game}판 끝</small>${B.g}모둠에서 터졌지만 방어막으로 막았어요!`:`<small>${game}판 끝</small>${B.g}모둠에서 터졌어요! −${BOOM_PENALTY}점`;
       if(over){$('tRank').innerHTML=`<div class="q-t" style="margin-top:14px">최종 순위</div>${rankHTML(R)}`;$('tLog').textContent=''}
       else $('tLog').textContent=`넘긴 횟수 ${R.passes||0}번 · 다음 판을 시작하세요`;
@@ -590,7 +618,7 @@ function student(){
     }else if(st==='boom'){
       const B=R.boom||{},mine=B.g===me,over=(R.game||0)>=GAMES;
       $('sCard').className='card';
-      $('sCard').innerHTML=`<div class="pop">펑!</div><p class="wait" style="font-family:'Black Han Sans';font-size:30px">${mine?(B.shield?'우리 모둠에서 터졌지만 방어막으로 막았다!':`우리 모둠에서 터졌어요! −${BOOM_PENALTY}점`):B.g+'모둠에서 터졌어요! 살았다!'}</p>${over?`<p class="wait" style="font-family:'Black Han Sans';font-size:30px">최종 순위</p>${rankHTML(R,me)}`:`<p class="wait">${R.game||0} / ${GAMES}판 끝</p>`}`;
+      $('sCard').innerHTML=`${boomSVG()}<p class="wait" style="font-family:'Black Han Sans';font-size:30px">${mine?(B.shield?'우리 모둠에서 터졌지만 방어막으로 막았다!':`우리 모둠에서 터졌어요! −${BOOM_PENALTY}점`):B.g+'모둠에서 터졌어요! 살았다!'}</p>${over?`<p class="wait" style="font-family:'Black Han Sans';font-size:30px">최종 순위</p>${rankHTML(R,me)}`:`<p class="wait">${R.game||0} / ${GAMES}판 끝</p>`}`;
       if(lastState==='play'){blast();if(mine)shake();if(mine&&B.shield)setTimeout(shieldSnd,900);if(over)setTimeout(fanfare,1800)}
       lastSeq=-1;
     }else{
