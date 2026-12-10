@@ -138,7 +138,7 @@ body.shake{animation:sh .5s linear}
             <button id="tReset" style="font-family:inherit;font-size:15px;min-height:40px">점수 지우고 처음부터</button>
             <button id="tNew" style="font-family:inherit;font-size:15px;min-height:40px">새 방 만들기</button>
           </div>
-          <p class="mut rule">정답 +2~5점 · 폭탄 터지면 −3점 · 정답을 맞히면 가끔 보너스:
+          <p class="mut rule">정답 +2~5점 · 폭탄 터지면 −3점 · 3번 틀리면 −2점, 폭탄 넘김 · 정답을 맞히면 가끔 보너스:
             <span class="it sh">방어막</span> 터져도 감점 없음
             <span class="it ps">패스권</span> 문제 안 풀고 넘기기
             <span class="it db">점수 2배</span> 다음 정답 2배
@@ -207,6 +207,8 @@ const GAMES = 6;                    // 총 판 수
 const FUSE_MIN = 60, FUSE_MAX = 120; // 폭탄 시간(초): 1분 ~ 2분
 const PT_MIN = 2, PT_MAX = 5;       // 정답 점수
 const BOOM_PENALTY = 3;             // 터지면 감점
+const MAX_WRONG = 3;                // 한 모둠이 이만큼 틀리면
+const WRONG_PENALTY = 2;            // 감점하고 다음 모둠으로 폭탄 넘김
 const BONUS_CHANCE = 0.25;          // 정답 때 보너스가 나올 확률
 const RUSH_SEC = 10;                // 시간 폭주: 줄어드는 시간(초)
 const ITEMS = {shield:['방어막','sh'],pass:['패스권','ps'],dbl:['점수 2배','db'],back:['되돌리기','bk']};
@@ -461,7 +463,8 @@ function lastText(L){
   if(!L)return '';
   if(L.kind==='ok')return `${L.g}모둠 정답! +${L.pts}점${L.dbl?' (2배)':''}${L.bonus==='rush'?' · 시간 폭주! 폭탄이 빨라졌다':L.bonus?' · 보너스 '+ITEMS[L.bonus][0]+' 획득!':''}`;
   if(L.kind==='back')return `${L.g}모둠이 되돌리기! 폭탄이 ${L.to}모둠으로 돌아갔어요`;
-  if(L.kind==='no')return `${L.g}모둠 틀렸어요. 새 문제!`;
+  if(L.kind==='no')return `${L.g}모둠 틀렸어요! (${L.w}/${MAX_WRONG}) 새 문제`;
+  if(L.kind==='out')return `${L.g}모둠 ${MAX_WRONG}번 틀려서 −${WRONG_PENALTY}점! 폭탄이 넘어가요`;
   if(L.kind==='pass')return `${L.g}모둠이 패스권을 썼어요!`;
   if(L.kind==='skip')return `선생님이 폭탄을 넘겼어요.`;
   return '';
@@ -517,7 +520,7 @@ function teacher(){
     const fuse=(FUSE_MIN+Math.random()*(FUSE_MAX-FUSE_MIN))*1000;
     const bag=shuffle(js),cur=bag.shift(),order=shuffle(qsOf(unitOf()).map((_,i)=>i));
     ref.update({state:'play',game:(R.game||0)+1,fuse,endAt:now()+fuse,cur,bag:bag.length?bag:null,visited:[cur],cycle:1,
-      qOrder:order,qPtr:1,qUnit:unitOf(),unit:unitOf(),q:order[0],from:null,seq:(R.seq||0)+1,passes:0,last:null,boom:null,answer:null});
+      qOrder:order,qPtr:1,qUnit:unitOf(),unit:unitOf(),q:order[0],from:null,wrong:0,seq:(R.seq||0)+1,passes:0,last:null,boom:null,answer:null});
   }
   function onAnswer(a){
     if(!R||R.state!=='play'||a.seq!==R.seq||a.g!==R.cur)return;
@@ -525,13 +528,13 @@ function teacher(){
     if(a.use==='pass'){
       if(!(it.pass>0))return;
       it.pass--;
-      ref.update({...nextGroup(),...nextQ(),from:g,items,seq:R.seq+1,passes:(R.passes||0)+1,last:{g,kind:'pass'},answer:null});return;
+      ref.update({...nextGroup(),...nextQ(),from:g,wrong:0,items,seq:R.seq+1,passes:(R.passes||0)+1,last:{g,kind:'pass'},answer:null});return;
     }
     if(a.use==='back'){
       const to=R.from;
       if(!(it.back>0)||!to||to===g||!joined().includes(to))return;
       it.back--;
-      ref.update({cur:to,from:g,...nextQ(),items,seq:R.seq+1,passes:(R.passes||0)+1,last:{g,kind:'back',to},answer:null});return;
+      ref.update({cur:to,from:g,wrong:0,...nextQ(),items,seq:R.seq+1,passes:(R.passes||0)+1,last:{g,kind:'back',to},answer:null});return;
     }
     if(a.c===qsOf(R.qUnit)[R.q][2]){
       let pts=rint(PT_MIN,PT_MAX),dbl=false,bonus=null,extra={};
@@ -542,9 +545,13 @@ function teacher(){
         if(bonus==='rush')extra.endAt=Math.max(now()+3000,R.endAt-RUSH_SEC*1000);
         else it[bonus]=(it[bonus]||0)+1;
       }
-      ref.update({...nextGroup(),...nextQ(),...extra,from:g,items,score,seq:R.seq+1,passes:(R.passes||0)+1,last:{g,kind:'ok',pts,dbl,bonus},answer:null});
+      ref.update({...nextGroup(),...nextQ(),...extra,from:g,wrong:0,items,score,seq:R.seq+1,passes:(R.passes||0)+1,last:{g,kind:'ok',pts,dbl,bonus},answer:null});
     }else{
-      ref.update({...nextQ(),seq:R.seq+1,last:{g,kind:'no'},answer:null});
+      const w=(R.wrong||0)+1;
+      if(w>=MAX_WRONG){
+        score[g]=(score[g]||0)-WRONG_PENALTY;
+        ref.update({...nextGroup(),...nextQ(),from:g,wrong:0,score,seq:R.seq+1,passes:(R.passes||0)+1,last:{g,kind:'out'},answer:null});
+      }else ref.update({...nextQ(),wrong:w,seq:R.seq+1,last:{g,kind:'no',w},answer:null});
     }
   }
   function explode(){
@@ -594,7 +601,7 @@ function teacher(){
   }
   $('tStart').onclick=start;
   $('tUnits').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b||!R||R.state==='play')return;const v=b.dataset.u==='all'?'all':+b.dataset.u;ref.update({unit:v})});
-  $('tSkip').onclick=()=>{if(R&&R.state==='play')ref.update({...nextGroup(),...nextQ(),from:R.cur,seq:R.seq+1,passes:(R.passes||0)+1,last:{g:R.cur,kind:'skip'}})};
+  $('tSkip').onclick=()=>{if(R&&R.state==='play')ref.update({...nextGroup(),...nextQ(),from:R.cur,wrong:0,seq:R.seq+1,passes:(R.passes||0)+1,last:{g:R.cur,kind:'skip'}})};
   $('tStop').onclick=()=>{if(R&&R.state==='play')ref.update({state:'lobby',game:Math.max(0,(R.game||1)-1)})};
   let armed=0;
   $('tReset').onclick=e=>{const b=e.target;if(Date.now()-armed>3000){armed=Date.now();b.textContent='한 번 더 누르면 지워요';setTimeout(()=>b.textContent='점수 지우고 처음부터',3000);return}
@@ -650,7 +657,7 @@ function student(){
         const backed=L&&L.kind==='back'&&L.to===me;
         const canBack=myIt.back>0&&R.from&&R.from!==me;
         $('sCard').className='card';
-        $('sCard').innerHTML=`${backed?`<div class="float" style="color:#c2410c">${L.g}모둠이 폭탄을 되돌렸어요!</div>`:''}<div class="bomb-s">${bombSVG('',level(R))}</div><div class="s-q">${esc(q[0])}</div><div class="ch">${order.map(i=>`<button data-c="${i}">${esc(q[1][i])}</button>`).join('')}</div><div class="use">${myIt.pass>0?'<button data-use="pass">패스권 쓰고 넘기기</button>':''}${canBack?`<button data-use="back" style="background:#c2410c;margin-left:10px">되돌리기 (${R.from}모둠에게)</button>`:''}</div><div class="fb" style="color:var(--red)">${wrong?'틀렸어요! 새 문제예요':''}</div>`;
+        $('sCard').innerHTML=`${backed?`<div class="float" style="color:#c2410c">${L.g}모둠이 폭탄을 되돌렸어요!</div>`:''}<div class="bomb-s">${bombSVG('',level(R))}</div><div class="s-q">${esc(q[0])}</div><div class="ch">${order.map(i=>`<button data-c="${i}">${esc(q[1][i])}</button>`).join('')}</div><div class="use">${myIt.pass>0?'<button data-use="pass">패스권 쓰고 넘기기</button>':''}${canBack?`<button data-use="back" style="background:#c2410c;margin-left:10px">되돌리기 (${R.from}모둠에게)</button>`:''}</div><div class="fb" style="color:var(--red)">${wrong?`틀렸어요! 새 문제예요 (${L.w}/${MAX_WRONG})`:''}</div>${(R.wrong||0)>0?`<p class="wait" style="color:var(--red);font-weight:700;margin:6px 0 0">${MAX_WRONG-(R.wrong||0)}번 더 틀리면 −${WRONG_PENALTY}점, 폭탄이 넘어가요</p>`:''}`;
         $('sCard').querySelector('.bomb').style.width='min(170px,40vw)';
         if(wrong)dingNo();
         if(lastCur!==me)shake();
@@ -661,6 +668,7 @@ function student(){
       if(L&&L.g===me&&lastCur===me){
         if(L.kind==='ok'){msg=`<div class="float" style="color:var(--ok)">정답! +${L.pts}점${L.dbl?' (2배)':''}</div>${L.bonus==='rush'?`<div class="float" style="font-size:28px;color:var(--red)">시간 폭주! 폭탄 시간 ${RUSH_SEC}초 줄이기 성공</div>`:L.bonus?`<div class="float" style="font-size:28px">보너스 <span class="it ${ITEMS[L.bonus][1]}" style="font-size:24px">${ITEMS[L.bonus][0]}</span> 획득!</div>`:''}`;dingOk()}
         else if(L.kind==='pass')msg='<div class="float" style="color:var(--ok)">패스! 폭탄을 넘겼어요</div>';
+        else if(L.kind==='out'){msg=`<div class="float" style="color:var(--red)">${MAX_WRONG}번 틀려서 −${WRONG_PENALTY}점</div>`;dingNo()}
         else if(L.kind==='back')msg=`<div class="float" style="color:#c2410c">되돌리기! ${L.to}모둠으로 돌려보냈어요</div>`;
       }
       if(msg||lastCur===me||lastState!=='play'||R.seq!==lastSeq){
