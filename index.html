@@ -85,7 +85,7 @@ body.shake{animation:sh .5s linear}
   .round{font-family:"Black Han Sans";font-size:24px;background:var(--red);color:#fff;border-radius:12px;padding:2px 14px;margin-right:8px}
   .t-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
   @media(max-width:860px){.t-grid{grid-template-columns:minmax(0,1fr)}}
-  .q-t{font-size:clamp(32px,4.4vw,56px);line-height:1.2;text-align:center;text-wrap:balance;font-weight:700}
+  .q-t{font-size:clamp(32px,4.4vw,56px);line-height:1.2;word-break:keep-all;text-align:center;text-wrap:balance;font-weight:700}
   .q-t small{display:block;font-family:"Black Han Sans";font-size:clamp(20px,2.4vw,28px);opacity:.85;margin-bottom:6px}
   .gs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .g{border:3px solid var(--ink);border-radius:16px;padding:8px;background:#fff;text-align:center;position:relative}
@@ -98,7 +98,7 @@ body.shake{animation:sh .5s linear}
   .ctrl{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
   .ctrl button{font-family:"Black Han Sans";font-size:22px}
   #tStart{background:var(--red);color:#fff}
-  .log{font-family:"Black Han Sans";font-size:clamp(24px,3.2vw,38px);line-height:1.25;margin-top:14px;min-height:1.3em;text-align:center}
+  .log{word-break:keep-all;font-family:"Black Han Sans";font-size:clamp(24px,3.2vw,38px);line-height:1.25;margin-top:14px;min-height:1.3em;text-align:center}
   .log:not(:empty){background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 16px}
   #tStage .bomb{width:min(260px,52vw)}
   .rank{list-style:none;margin:10px auto 0;padding:0;max-width:460px;display:grid;gap:6px}
